@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { db, pool } from './index';
+import { db, pool } from './index.js';
 
 async function testConnection() {
     try {
