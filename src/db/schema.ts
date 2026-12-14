@@ -34,6 +34,7 @@ export const products = pgTable('products', {
     price: numeric('price').notNull(),
     stock: integer('stock').notNull(),
     isForSale: boolean('is_for_sale').notNull(),
+    code: text('code').notNull().unique(),
 });
 
 export const saleItems = pgTable('sale_items', {
