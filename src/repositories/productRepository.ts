@@ -1,13 +1,19 @@
 import {
     eq,
+    gte,
     or,
     and,
     ilike,
     asc,
     desc,
-    type SQL
+    type SQL,
+    sql
 } from 'drizzle-orm';
-import { db } from '../db/index.js';
+import { 
+    db,
+    type DatabaseExecutor,
+    type Transaction,
+} from '../db/index.js';
 import { products } from '../db/schema.js';
 import type {
     NewProduct,
@@ -35,8 +41,8 @@ export async function findAll(query: ProductListQuery) {
         .offset((query.page - 1) * query.limit);
 }
 
-export async function findById(id: number) {
-    const result = await db
+export async function findById(id: number, executor: DatabaseExecutor = db) {
+    const result = await executor
         .select()
         .from(products)
         .where(eq(products.id, id))
@@ -73,6 +79,28 @@ export async function deleteById(id: number) {
         .where(eq(products.id, id))
         .returning();
     
+    return result[0] ?? null;
+}
+
+export async function deductStock(
+    productId: number,
+    quantity: number,
+    tx: Transaction
+) {
+    const result = await tx
+        .update(products)
+        .set({
+            stock: sql`${products.stock} - ${quantity}`,
+        })
+        .where(
+            and(
+                eq(products.id, productId),
+                gte(products.stock, quantity),
+                eq(products.isForSale, true)
+            )
+        )
+        .returning();
+
     return result[0] ?? null;
 }
 

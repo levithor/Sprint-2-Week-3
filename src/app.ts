@@ -2,12 +2,15 @@ import express from 'express';
 import productRoutes from './routes/productRoutes.js';
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
+import checkoutRoutes from './routes/checkoutRoutes.js';
 
 const app = express();
 
 app.use(express.json());
 
 app.use('/api/products', productRoutes);
+
+app.use('/api/checkout', checkoutRoutes);
 
 /**
  * @openapi
@@ -56,9 +59,66 @@ const options: swaggerJsdoc.Options = {
             saleId: { type: 'integer' },
             name: { type: 'string' },
             description: { type: 'string', nullable: true },
-            price: { type: 'string', example: '25000' },
+            price: { type: 'number', format: 'double', example: 25000 },
             stock: { type: 'integer' },
             isForSale: { type: 'boolean' },
+            code: { type: 'string' },
+          },
+        },
+        CheckoutRequest: {
+          type: 'object',
+          required: ['userId', 'items', 'cashReceived'],
+          properties: {
+            userId: { type: 'integer', minimum: 1, example: 1 },
+            items: {
+              type: 'array',
+              minItems: 1,
+              maxItems: 100,
+              items: {
+                type: 'object',
+                required: ['productId', 'quantity'],
+                properties: {
+                  productId: { type: 'integer', minimum: 1, example: 2 },
+                  quantity: { type: 'integer', minimum: 1, example: 1 },
+                },
+              },
+            },
+            cashReceived: {
+              type: 'number',
+              format: 'double',
+              minimum: 0,
+              maximum: 9999999999.99,
+              example: 1500,
+            },
+          },
+          example: {
+            userId: 1,
+            items: [{ productId: 2, quantity: 1 }],
+            cashReceived: 1500,
+          },
+        },
+        CheckoutLine: {
+          type: 'object',
+          properties: {
+            productId: { type: 'integer' },
+            name: { type: 'string' },
+            quantity: { type: 'integer' },
+            unitPrice: { type: 'number', format: 'double' },
+            lineTotal: { type: 'number', format: 'double' },
+          },
+        },
+        CheckoutResponse: {
+          type: 'object',
+          properties: {
+            saleId: { type: 'integer' },
+            userId: { type: 'integer' },
+            items: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/CheckoutLine' },
+            },
+            total: { type: 'number', format: 'double' },
+            cashReceived: { type: 'number', format: 'double' },
+            changeGiven: { type: 'number', format: 'double' },
           },
         },
       },
