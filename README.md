@@ -25,6 +25,7 @@ To build and run the compiled application, run "npm run build" and "npm start" i
 ## Useful commands
 
 - `npm run typecheck` — check TypeScript types
+- `npm run test:integration` — run the checkout rollback integration test against a migrated, non-production PostgreSQL database; the test creates and removes fixture records
 - `npm run db:test` — test the PostgreSQL connection
 - `npm run db:studio` — open Drizzle Studio
 - `npm run db:generate` — generate a migration after changing the Drizzle schema

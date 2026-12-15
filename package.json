@@ -23,6 +23,7 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "dev": "tsx watch src/server.ts",
+    "test:integration": "tsx --test tests/checkout-rollback.test.ts",
     "db:test": "tsx src/db/test-connection.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
