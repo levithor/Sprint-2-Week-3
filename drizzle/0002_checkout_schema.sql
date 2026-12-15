@@ -6,9 +6,19 @@ ALTER TABLE "sales" DROP CONSTRAINT "sales_user_id_users_id_fk";
 --> statement-breakpoint
 ALTER TABLE "sale_items" ALTER COLUMN "unit_price" SET DATA TYPE numeric(10, 2);--> statement-breakpoint
 ALTER TABLE "sales" ALTER COLUMN "total" SET DATA TYPE numeric(12, 2);--> statement-breakpoint
-ALTER TABLE "sales" ADD COLUMN "cash_received" numeric(12, 2) NOT NULL;--> statement-breakpoint
-ALTER TABLE "sales" ADD COLUMN "change_given" numeric(12, 2) NOT NULL;--> statement-breakpoint
-ALTER TABLE "sales" ADD COLUMN "created_at" timestamp with time zone DEFAULT now() NOT NULL;--> statement-breakpoint
+ALTER TABLE "sales" ADD COLUMN "cash_received" numeric(12, 2);
+ALTER TABLE "sales" ADD COLUMN "change_given" numeric(12, 2);
+
+UPDATE "sales"
+SET "cash_received" = "total",
+    "change_given" = 0
+WHERE "cash_received" IS NULL
+   OR "change_given" IS NULL;
+
+ALTER TABLE "sales"
+    ALTER COLUMN "cash_received" SET NOT NULL;
+ALTER TABLE "sales"
+    ALTER COLUMN "change_given" SET NOT NULL;ALTER TABLE "sales" ADD COLUMN "created_at" timestamp with time zone DEFAULT now() NOT NULL;--> statement-breakpoint
 ALTER TABLE "sale_items" ADD CONSTRAINT "sale_items_sale_id_sales_id_fk" FOREIGN KEY ("sale_id") REFERENCES "public"."sales"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sale_items" ADD CONSTRAINT "sale_items_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sales" ADD CONSTRAINT "sales_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint

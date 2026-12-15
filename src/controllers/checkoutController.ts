@@ -28,7 +28,7 @@ function isCashReceived(value: unknown): value is number {
 }
 
 export async function checkout(
-    req: Request,
+    req: Request, 
     res: Response
 ) {
     const body = req.body;
