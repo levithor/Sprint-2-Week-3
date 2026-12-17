@@ -3,6 +3,7 @@ import productRoutes from './routes/productRoutes.js';
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
 import checkoutRoutes from './routes/checkoutRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 
 const app = express();
 
@@ -11,6 +12,8 @@ app.use(express.json());
 app.use('/api/products', productRoutes);
 
 app.use('/api/checkout', checkoutRoutes);
+
+app.use('/api/auth', authRoutes);
 
 /**
  * @openapi
@@ -50,6 +53,13 @@ const options: swaggerJsdoc.Options = {
       },
     ],
     components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+      },
       schemas: {
         Product: {
           type: 'object',
@@ -119,6 +129,28 @@ const options: swaggerJsdoc.Options = {
             total: { type: 'number', format: 'double' },
             cashReceived: { type: 'number', format: 'double' },
             changeGiven: { type: 'number', format: 'double' },
+          },
+        },
+        LoginRequest: {
+          type: 'object',
+          required: ['username', 'password'],
+          properties: {
+            username: { type: 'string', example: 'cashier01' },
+            password: { type: 'string', format: 'password' },
+          },
+        },
+        LoginResponse: {
+          type: 'object',
+          properties: {
+            token: { type: 'string' },
+            user: {
+              type: 'object',
+              properties: {
+                id: { type: 'integer' },
+                username: { type: 'string' },
+                role: { type: 'string', enum: ['admin', 'cashier'] },
+              },
+            },
           },
         },
       },

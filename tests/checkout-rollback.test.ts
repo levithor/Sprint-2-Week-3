@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 import { count, eq, inArray } from 'drizzle-orm';
+import jwt from 'jsonwebtoken';
 import app from '../src/app.js';
 import { db, pool } from '../src/db/index.js';
 import {
@@ -9,6 +10,7 @@ import {
     products,
     saleItems,
     sales,
+    staff,
     users,
 } from '../src/db/schema.js';
 
@@ -19,6 +21,7 @@ after(async () => {
 test('checkout rolls back stock and sale changes when saving a sale item fails', async () => {
     const suffix = randomUUID();
     let userId: number | undefined;
+    let cashierId: number | undefined;
     let categoryId: number | undefined;
     let saleId: number | undefined;
     const productIds: number[] = [];
@@ -52,6 +55,20 @@ test('checkout rolls back stock and sale changes when saving a sale item fails',
         );
         assert.equal(saleItemPriceColumns[0]?.numeric_scale, 2);
 
+        const secret = process.env.JWT_SECRET;
+        assert.ok(secret, 'Set JWT_SECRET before running the integration test');
+
+        const [cashier] = await db
+            .insert(staff)
+            .values({
+                username: `rollback-${suffix}`,
+                passwordHash: 'integration-test',
+                role: 'cashier',
+            })
+            .returning({ id: staff.id });
+        assert.ok(cashier);
+        cashierId = cashier.id;
+
         const [user] = await db
             .insert(users)
             .values({
@@ -74,6 +91,7 @@ test('checkout rolls back stock and sale changes when saving a sale item fails',
             .insert(sales)
             .values({
                 userId,
+                cashierId,
                 total: 0,
                 cashReceived: 0,
                 changeGiven: 0,
@@ -86,7 +104,6 @@ test('checkout rolls back stock and sale changes when saving a sale item fails',
             .insert(products)
             .values({
                 categoryId,
-                saleId,
                 name: `Rollback ${suffix}`,
                 // This exceeds sale_items.unit_price numeric(10, 2), forcing an insert
                 // failure after the sale and stock update have occurred.
@@ -101,6 +118,15 @@ test('checkout rolls back stock and sale changes when saving a sale item fails',
 
         const salesBefore = await countSalesForUser(userId);
         const saleItemsBefore = await countSaleItemsForProducts(productIds);
+        const token = jwt.sign(
+            {},
+            secret,
+            {
+                subject: String(cashierId),
+                expiresIn: '1h',
+                algorithm: 'HS256',
+            }
+        );
 
         server = app.listen(0, '127.0.0.1');
         await new Promise<void>((resolve, reject) => {
@@ -115,7 +141,10 @@ test('checkout rolls back stock and sale changes when saving a sale item fails',
             `http://127.0.0.1:${address.port}/api/checkout`,
             {
                 method: 'POST',
-                headers: { 'content-type': 'application/json' },
+                headers: {
+                    'content-type': 'application/json',
+                    authorization: `Bearer ${token}`,
+                },
                 body: JSON.stringify({
                     userId,
                     items: [{ productId: product.id, quantity: 2 }],
@@ -165,6 +194,10 @@ test('checkout rolls back stock and sale changes when saving a sale item fails',
 
         if (userId !== undefined) {
             await db.delete(users).where(eq(users.id, userId));
+        }
+
+        if (cashierId !== undefined) {
+            await db.delete(staff).where(eq(staff.id, cashierId));
         }
     }
 });

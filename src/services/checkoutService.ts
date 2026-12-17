@@ -115,6 +115,7 @@ export async function checkout(
 
         const sale = await saleRepository.create({
             userId: request.userId,
+            cashierId: request.cashierId,
             total,
             cashReceived,
             changeGiven,

@@ -49,6 +49,15 @@ export async function checkout(
         return;
     }
 
+    const cashierId = req.user?.id;
+
+    if (!isPositiveInteger(cashierId)) {
+        res.status(401).json({
+            message: 'Authenticated cashier is unavailable',
+        });
+        return;
+    }
+
     if (
         !Array.isArray(items) ||
         items.length === 0 ||
@@ -82,6 +91,7 @@ export async function checkout(
 
     const request: CheckoutRequest = {
         userId,
+        cashierId,
         items: items.map(item => ({
             productId: item.productId,
             quantity: item.quantity,
@@ -90,8 +100,7 @@ export async function checkout(
     };
 
     try {
-        const result =
-            await checkoutService.checkout(request);
+        const result = await checkoutService.checkout(request);
 
         res.status(201).json(result);
 

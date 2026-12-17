@@ -8,8 +8,39 @@ import {
     index,
     timestamp,
     unique,
+    pgEnum,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+
+export const staffRole = pgEnum('staff_role', [
+    'admin',
+    'cashier',
+]);
+
+export const staff = pgTable('staff', {
+    id: integer('id')
+        .generatedAlwaysAsIdentity()
+        .primaryKey(),
+
+    username: text('username')
+        .notNull()
+        .unique(),
+
+    passwordHash: text('password_hash')
+        .notNull(),
+
+    role: staffRole('role')
+        .notNull()
+        .default('cashier'),
+
+    isActive: boolean('is_active')
+        .notNull()
+        .default(true),
+
+    createdAt: timestamp('created_at', {
+        withTimezone: true,
+    }).defaultNow().notNull(),
+});
 
 export const users = pgTable('users', {
     id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
@@ -57,6 +88,11 @@ export const sales = pgTable('sales', {
         withTimezone: true,
     }).defaultNow().notNull(),
 
+    cashierId: integer('cashier_id')
+        .references(() => staff.id, {
+            onDelete: 'restrict',
+    })
+
 }, (table) => [
     check(
         'sales_total_check',
@@ -75,12 +111,17 @@ export const sales = pgTable('sales', {
     ),
 
     index('sales_user_idx').on(table.userId),
+
+    index('sales_created_at_index')
+        .on(table.createdAt),
+    
+    index('sales_cashier_date_idx')
+        .on(table.cashierId, table.createdAt),
 ]);
 
 export const products = pgTable('products', {
     id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
     categoryId: integer('category_id').notNull().references(() => categories.id),
-    saleId: integer('sale_id').notNull().references(() => sales.id),
     name: text('name').notNull(),
     description: text('description'),
     price: numeric('price', { mode: 'number' }).notNull(),

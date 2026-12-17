@@ -1,6 +1,10 @@
 import { Router } from 'express';
 
 import * as checkoutController from '../controllers/checkoutController.js';
+import {
+    authenticate,
+    authorize,
+} from '../middlewares/authenticate.js';
 
 const router = Router();
 
@@ -9,6 +13,8 @@ const router = Router();
  * /api/checkout:
  *   post:
  *     summary: Check out products
+ *     security:
+ *       - bearerAuth: []
  *     description: |
  *       Calculates the total using product prices stored by the server, deducts
  *       stock, and creates the sale and sale items in one transaction.
@@ -61,6 +67,11 @@ const router = Router();
  *       500:
  *         description: Checkout failed; database changes are rolled back
  */
-router.post('/', checkoutController.checkout);
+router.post(
+    '/',
+    authenticate,
+    authorize('admin', 'cashier'),
+    checkoutController.checkout
+);
 
 export default router;
