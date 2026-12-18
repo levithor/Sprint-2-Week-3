@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import jwt from 'jsonwebtoken';
 import { after, test } from 'node:test';
 import { count, eq, inArray } from 'drizzle-orm';
 import app from '../src/app.js';
 import { db, pool } from '../src/db/index.js';
+import { authConfig } from '../src/config/auth.js';
 import {
     categories,
     products,
     saleItems,
     sales,
+    staff,
     users,
 } from '../src/db/schema.js';
 
@@ -19,6 +22,7 @@ after(async () => {
 test('checkout rolls back stock and sale changes when saving a sale item fails', async () => {
     const suffix = randomUUID();
     let userId: number | undefined;
+    let staffId: number | undefined;
     let categoryId: number | undefined;
     let saleId: number | undefined;
     const productIds: number[] = [];
@@ -62,6 +66,17 @@ test('checkout rolls back stock and sale changes when saving a sale item fails',
             .returning({ id: users.id });
         assert.ok(user);
         userId = user.id;
+
+        const [cashier] = await db
+            .insert(staff)
+            .values({
+                username: `rollback-cashier-${suffix}`,
+                passwordHash: 'integration-test',
+                role: 'cashier',
+            })
+            .returning({ id: staff.id });
+        assert.ok(cashier);
+        staffId = cashier.id;
 
         const [category] = await db
             .insert(categories)
@@ -110,12 +125,24 @@ test('checkout rolls back stock and sale changes when saving a sale item fails',
 
         const address = server.address();
         assert.ok(address && typeof address !== 'string');
+        const accessToken = jwt.sign(
+            {},
+            authConfig.secret,
+            {
+                subject: String(staffId),
+                algorithm: authConfig.algorithm,
+                expiresIn: authConfig.expiresIn,
+            }
+        );
 
         const response = await fetch(
             `http://127.0.0.1:${address.port}/api/checkout`,
             {
                 method: 'POST',
-                headers: { 'content-type': 'application/json' },
+                headers: {
+                    'content-type': 'application/json',
+                    authorization: `Bearer ${accessToken}`,
+                },
                 body: JSON.stringify({
                     userId,
                     items: [{ productId: product.id, quantity: 2 }],
@@ -157,6 +184,10 @@ test('checkout rolls back stock and sale changes when saving a sale item fails',
 
         if (saleId !== undefined) {
             await db.delete(sales).where(eq(sales.id, saleId));
+        }
+
+        if (staffId !== undefined) {
+            await db.delete(staff).where(eq(staff.id, staffId));
         }
 
         if (categoryId !== undefined) {
