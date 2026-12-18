@@ -5,6 +5,8 @@ import * as saleController from '../controllers/saleController.js';
 
 const router = Router();
 
+router.use(authenticate);
+
 /**
  * @openapi
  * /api/sales:
@@ -36,6 +38,18 @@ router.get(
     authenticate,
     authorize('admin', 'cashier'),
     saleController.getSales
+);
+
+router.get(
+    '/summary',
+    authorize('admin'),
+    saleController.getSalesSummary
+);
+
+router.get(
+    '/:id',
+    authorize('admin', 'cashier'),
+    saleController.getSaleById
 );
 
 export default router;
