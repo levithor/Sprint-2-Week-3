@@ -22,6 +22,27 @@
       "when": 1797242517326,
       "tag": "0002_checkout_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797480538773,
+      "tag": "0003_staff_authentication",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797481519479,
+      "tag": "0004_restore_staff",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797482708228,
+      "tag": "0005_hesitant_jack_power",
+      "breakpoints": true
     }
   ]
 }

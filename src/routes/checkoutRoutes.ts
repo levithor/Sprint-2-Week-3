@@ -1,5 +1,6 @@
 import { Router } from 'express';
-
+import { authenticate } from '../middlewares/authenticate.js'
+import { authorize } from '../middlewares/authorize.js'
 import * as checkoutController from '../controllers/checkoutController.js';
 
 const router = Router();
@@ -19,6 +20,8 @@ const router = Router();
  *       Do not use this failure setup in production.
  *     tags:
  *       - Checkout
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -61,6 +64,6 @@ const router = Router();
  *       500:
  *         description: Checkout failed; database changes are rolled back
  */
-router.post('/', checkoutController.checkout);
+router.post('/', authenticate, authorize('admin', 'cashier'), checkoutController.checkout);
 
 export default router;

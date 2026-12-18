@@ -3,6 +3,8 @@ import productRoutes from './routes/productRoutes.js';
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
 import checkoutRoutes from './routes/checkoutRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import salesRoutes from './routes/salesRoutes.js';
 
 const app = express();
 
@@ -11,6 +13,10 @@ app.use(express.json());
 app.use('/api/products', productRoutes);
 
 app.use('/api/checkout', checkoutRoutes);
+
+app.use('/api/auth', authRoutes);
+
+app.use('/api/sales', salesRoutes);
 
 /**
  * @openapi
@@ -50,9 +56,26 @@ const options: swaggerJsdoc.Options = {
       },
     ],
     components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+      },
       schemas: {
         Product: {
           type: 'object',
+          required: [
+            'id',
+            'categoryId',
+            'saleId',
+            'name',
+            'price',
+            'stock',
+            'isForSale',
+            'code',
+          ],
           properties: {
             id: { type: 'integer' },
             categoryId: { type: 'integer' },
@@ -63,6 +86,73 @@ const options: swaggerJsdoc.Options = {
             stock: { type: 'integer' },
             isForSale: { type: 'boolean' },
             code: { type: 'string' },
+          },
+        },
+        ProductWriteRequest: {
+          type: 'object',
+          required: [
+            'categoryId',
+            'saleId',
+            'name',
+            'price',
+            'stock',
+            'isForSale',
+            'code',
+          ],
+          properties: {
+            categoryId: { type: 'integer', minimum: 1 },
+            saleId: { type: 'integer', minimum: 1 },
+            name: { type: 'string', minLength: 1 },
+            description: { type: 'string', nullable: true },
+            price: { type: 'number', format: 'double', minimum: 0 },
+            stock: { type: 'integer', minimum: 0 },
+            isForSale: { type: 'boolean' },
+            code: { type: 'string', minLength: 1 },
+          },
+        },
+        ProductPatchRequest: {
+          type: 'object',
+          minProperties: 1,
+          properties: {
+            categoryId: { type: 'integer', minimum: 1 },
+            saleId: { type: 'integer', minimum: 1 },
+            name: { type: 'string', minLength: 1 },
+            description: { type: 'string', nullable: true },
+            price: { type: 'number', format: 'double', minimum: 0 },
+            stock: { type: 'integer', minimum: 0 },
+            isForSale: { type: 'boolean' },
+            code: { type: 'string', minLength: 1 },
+          },
+        },
+        LoginRequest: {
+          type: 'object',
+          required: ['username', 'password'],
+          properties: {
+            username: { type: 'string', minLength: 1 },
+            password: {
+              type: 'string',
+              minLength: 1,
+              description: 'Must be no more than 72 bytes when UTF-8 encoded.',
+            },
+          },
+        },
+        LoginResponse: {
+          type: 'object',
+          required: ['accessToken', 'tokenType', 'expiresIn', 'user'],
+          properties: {
+            accessToken: { type: 'string' },
+            tokenType: { type: 'string', enum: ['Bearer'] },
+            expiresIn: { type: 'integer', example: 3600 },
+            user: { $ref: '#/components/schemas/AuthenticatedUser' },
+          },
+        },
+        AuthenticatedUser: {
+          type: 'object',
+          required: ['id', 'username', 'role'],
+          properties: {
+            id: { type: 'integer' },
+            username: { type: 'string' },
+            role: { type: 'string', enum: ['admin', 'cashier'] },
           },
         },
         CheckoutRequest: {
@@ -119,6 +209,26 @@ const options: swaggerJsdoc.Options = {
             total: { type: 'number', format: 'double' },
             cashReceived: { type: 'number', format: 'double' },
             changeGiven: { type: 'number', format: 'double' },
+          },
+        },
+        Sale: {
+          type: 'object',
+          required: [
+            'id',
+            'userId',
+            'total',
+            'cashReceived',
+            'changeGiven',
+            'createdAt',
+          ],
+          properties: {
+            id: { type: 'integer' },
+            userId: { type: 'integer' },
+            cashierId: { type: 'integer', nullable: true },
+            total: { type: 'number', format: 'double' },
+            cashReceived: { type: 'number', format: 'double' },
+            changeGiven: { type: 'number', format: 'double' },
+            createdAt: { type: 'string', format: 'date-time' },
           },
         },
       },

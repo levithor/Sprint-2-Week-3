@@ -8,6 +8,7 @@ import {
     index,
     timestamp,
     unique,
+    pgEnum,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
@@ -57,6 +58,11 @@ export const sales = pgTable('sales', {
         withTimezone: true,
     }).defaultNow().notNull(),
 
+    cashierId: integer('cashier_id')
+        .references(() => staff.id, {
+            onDelete: 'restrict',
+        }),
+
 }, (table) => [
     check(
         'sales_total_check',
@@ -75,6 +81,7 @@ export const sales = pgTable('sales', {
     ),
 
     index('sales_user_idx').on(table.userId),
+    index('sales_cashier_idx').on(table.cashierId),
 ]);
 
 export const products = pgTable('products', {
@@ -132,3 +139,29 @@ export const saleItems = pgTable('sale_items', {
     index('sale_items_product_idx')
         .on(table.productId),
 ]);
+
+export const staffRole = pgEnum('staff_role', [
+    'admin',
+    'cashier',
+]);
+
+export const staff = pgTable('staff', {
+    id: integer('id')
+        .generatedAlwaysAsIdentity()
+        .primaryKey(),
+
+    username: text('username')
+        .notNull()
+        .unique(),
+
+    passwordHash: text('password_hash')
+        .notNull(),
+
+    role: staffRole('role')
+        .notNull()
+        .default('cashier'),
+
+    isActive: boolean('is_active')
+        .notNull()
+        .default(true),
+});
