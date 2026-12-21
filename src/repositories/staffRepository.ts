@@ -5,17 +5,17 @@ import { staff } from '../db/schema.js';
 export async function findByUsername(
     username: string
 ) {
-    const [result] = await db
+    const [account] = await db
         .select()
         .from(staff)
         .where(eq(staff.username, username))
         .limit(1);
-
-    return result ?? null;
+    
+    return account ?? null;
 }
 
 export async function findById(id: number) {
-    const [result] = await db
+    const [account] = await db
         .select({
             id: staff.id,
             username: staff.username,
@@ -26,5 +26,5 @@ export async function findById(id: number) {
         .where(eq(staff.id, id))
         .limit(1);
 
-    return result ?? null;
+    return account ?? null;
 }

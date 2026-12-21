@@ -6,9 +6,10 @@ import type {
 
 import jwt from 'jsonwebtoken';
 
+import { authConfig } from '../config/auth.js';
+
 import * as staffRepository
     from '../repositories/staffRepository.js';
-import type { StaffRole } from '../types/auth.types.js';
 
 export async function authenticate(
     req: Request,
@@ -17,19 +18,23 @@ export async function authenticate(
 ) {
     const header = req.headers.authorization;
 
-    if (!header?.startsWith('Bearer ')) {
+    const match = header?.match(
+        /^Bearer\s+(\S+)$/i
+    );
+
+    if (!match) {
         res.status(401).json({
             message: 'Authentication required',
         });
         return;
     }
 
-    const token = header.slice(7);
+    const token = match?.[1];
 
-    const secret = process.env.JWT_SECRET;
-
-    if (!secret) {
-        next(new Error('JWT_SECRET is missing'));
+    if (!token) {
+        res.status(401).json({
+            message: 'Authenticcation required',
+        });
         return;
     }
 
@@ -38,13 +43,16 @@ export async function authenticate(
     try {
         const payload = jwt.verify(
             token,
-            secret,
-            { algorithms: ['HS256'] }
+            authConfig.secret,
+            {
+                algorithms: [authConfig.algorithm],
+            }
         );
 
         if (
             typeof payload === 'string' ||
             typeof payload.sub !== 'string' ||
+            typeof payload.exp !== 'number' ||
             !/^\d+$/.test(payload.sub)
         ) {
             throw new Error('Invalid token payload');
@@ -53,7 +61,7 @@ export async function authenticate(
         staffId = Number(payload.sub);
 
         if (
-            !Number.isInteger(staffId) ||
+            !Number.isSafeInteger(staffId) ||
             staffId <= 0 ||
             staffId > 2147483647
         ) {
@@ -62,7 +70,7 @@ export async function authenticate(
 
     } catch {
         res.status(401).json({
-            message: 'Invalid or expired token',
+            message: 'Invalid or expired access token',
         });
         return;
     }
@@ -89,28 +97,4 @@ export async function authenticate(
     } catch (error) {
         next(error);
     }
-}
-
-export function authorize(...allowedRoles: StaffRole[]) {
-    return (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) => {
-        if (!req.user) {
-            res.status(401).json({
-                message: 'Authentication required',
-            });
-            return;
-        }
-
-        if (!allowedRoles.includes(req.user.role)) {
-            res.status(403).json({
-                message: 'Insufficient permissions',
-            });
-            return;
-        }
-
-        next();
-    };
 }

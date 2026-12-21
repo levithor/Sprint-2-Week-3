@@ -1,5 +1,5 @@
 {
-  "id": "04a26bb5-9542-4814-b31e-72d8436e03e2",
+  "id": "2ba5af4f-8e84-47a0-bdfe-97e11420453c",
   "prevId": "82fbe5f0-87ed-407d-943e-51e1c2aab4f8",
   "version": "7",
   "dialect": "postgresql",
@@ -81,6 +81,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "sale_id": {
+          "name": "sale_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
         "name": {
           "name": "name",
           "type": "text",
@@ -126,6 +132,19 @@
           "tableTo": "categories",
           "columnsFrom": [
             "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "products_sale_id_sales_id_fk": {
+          "name": "products_sale_id_sales_id_fk",
+          "tableFrom": "products",
+          "tableTo": "sales",
+          "columnsFrom": [
+            "sale_id"
           ],
           "columnsTo": [
             "id"
@@ -314,12 +333,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "cashier_id": {
-          "name": "cashier_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -328,42 +341,6 @@
           "columns": [
             {
               "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sales_created_at_index": {
-          "name": "sales_created_at_index",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sales_cashier_date_idx": {
-          "name": "sales_cashier_date_idx",
-          "columns": [
-            {
-              "expression": "cashier_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -382,19 +359,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "sales_cashier_id_staff_id_fk": {
-          "name": "sales_cashier_id_staff_id_fk",
-          "tableFrom": "sales",
-          "tableTo": "staff",
-          "columnsFrom": [
-            "cashier_id"
           ],
           "columnsTo": [
             "id"
@@ -469,13 +433,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         }
       },
       "indexes": {},

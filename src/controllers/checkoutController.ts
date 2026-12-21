@@ -31,6 +31,13 @@ export async function checkout(
     req: Request, 
     res: Response
 ) {
+    if (!req.user) {
+        res.status(401).json({
+            message: 'Authentication required',
+        });
+        return;
+    }
+
     const body = req.body;
 
     if (!body || typeof body !== 'object') {
@@ -45,15 +52,6 @@ export async function checkout(
     if (!isPositiveInteger(userId)) {
         res.status(400).json({
             message: 'Invalid user ID',
-        });
-        return;
-    }
-
-    const cashierId = req.user?.id;
-
-    if (!isPositiveInteger(cashierId)) {
-        res.status(401).json({
-            message: 'Authenticated cashier is unavailable',
         });
         return;
     }
@@ -91,7 +89,6 @@ export async function checkout(
 
     const request: CheckoutRequest = {
         userId,
-        cashierId,
         items: items.map(item => ({
             productId: item.productId,
             quantity: item.quantity,
@@ -100,7 +97,8 @@ export async function checkout(
     };
 
     try {
-        const result = await checkoutService.checkout(request);
+        const result =
+            await checkoutService.checkout(request, req.user.id);
 
         res.status(201).json(result);
 

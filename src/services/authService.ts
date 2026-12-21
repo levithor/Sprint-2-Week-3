@@ -4,15 +4,18 @@ import jwt from 'jsonwebtoken';
 import * as staffRepository
     from '../repositories/staffRepository.js';
 
+import { authConfig } from '../config/auth.js';
 import { AppError } from '../errors/AppError.js';
 
 import type {
     LoginRequest,
+    LoginResponse,
 } from '../types/auth.types.js';
 
 export async function login(
     request: LoginRequest
-) {
+): Promise<LoginResponse> {
+
     const account =
         await staffRepository.findByUsername(
             request.username
@@ -21,7 +24,7 @@ export async function login(
     if (!account || !account.isActive) {
         throw new AppError(
             401,
-            'Invalid credentials'
+            'Invalid username or password'
         );
     }
 
@@ -33,28 +36,24 @@ export async function login(
     if (!validPassword) {
         throw new AppError(
             401,
-            'Invalid credentials'
+            'Invalid username or password'
         );
     }
 
-    const secret = process.env.JWT_SECRET;
-
-    if (!secret) {
-        throw new Error('JWT_SECRET is missing');
-    }
-
-    const token = jwt.sign(
+    const accessToken = jwt.sign(
         {},
-        secret,
+        authConfig.secret,
         {
             subject: String(account.id),
-            expiresIn: '1h',
-            algorithm: 'HS256',
+            algorithm: authConfig.algorithm,
+            expiresIn: authConfig.expiresIn,
         }
     );
 
     return {
-        token,
+        accessToken,
+        tokenType: 'Bearer',
+        expiresIn: 3600,
         user: {
             id: account.id,
             username: account.username,

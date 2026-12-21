@@ -3,32 +3,40 @@ import { db, pool } from './index.js';
 import { staff } from './schema.js';
 
 async function seedStaff() {
-    const password = process.env.SEED_STAFF_PASSWORD;
+    const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+    const cashierPassword = process.env.SEED_CASHIER_PASSWORD;
 
-    if (!password) {
-        throw new Error(
-            'SEED_STAFF_PASSWORD is required'
-        );
+    if (!adminPassword || !cashierPassword) {
+        throw new Error('Seed passwords are missing');
     }
 
     const accounts = [
         {
             username: 'admin01',
+            password: adminPassword,
             role: 'admin',
         },
         {
             username: 'cashier01',
+            password: cashierPassword,
             role: 'cashier',
         },
         {
             username: 'cashier02',
+            password: cashierPassword,
             role: 'cashier',
         },
     ] as const;
 
     for (const account of accounts) {
+        if (
+            Buffer.byteLength(account.password, 'utf8') > 72
+        ) {
+            throw new Error('Password exceeds bcrypt limit');
+        }
+
         const passwordHash = await bcrypt.hash(
-            password,
+            account.password,
             12
         );
 
@@ -46,11 +54,15 @@ async function seedStaff() {
     console.log('Staff accounts seeded');
 }
 
-seedStaff()
-    .catch((error: unknown) => {
-        console.error('Failed to seed staff accounts:', error);
-        process.exitCode = 1;
-    })
-    .finally(async () => {
+async function main() {
+    try {
+        await seedStaff();
+    } finally {
         await pool.end();
-    });
+    }
+}
+
+main().catch((error: unknown) => {
+    console.error('Failed to seed staff accounts:', error);
+    process.exitCode = 1;
+});

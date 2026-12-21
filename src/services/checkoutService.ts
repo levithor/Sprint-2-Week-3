@@ -14,7 +14,8 @@ import type {
 const maxAmount = 9_999_999_999.99;
 
 export async function checkout(
-    request: CheckoutRequest
+    request: CheckoutRequest,
+    cashierId: number
 ): Promise<CheckoutResponse> {
     const items = combineItems(request.items);
 
@@ -115,7 +116,7 @@ export async function checkout(
 
         const sale = await saleRepository.create({
             userId: request.userId,
-            cashierId: request.cashierId,
+            cashierId,
             total,
             cashReceived,
             changeGiven,

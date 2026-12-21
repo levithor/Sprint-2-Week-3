@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { login } from '../controllers/authController.js';
+import { authenticate } from '../middlewares/authenticate.js';
+import * as authController from '../controllers/authController.js';
 
 const router = Router();
 
@@ -7,7 +8,10 @@ const router = Router();
  * @openapi
  * /api/auth/login:
  *   post:
- *     summary: Log in as a staff member
+ *     summary: Log in a staff account
+ *     description: >-
+ *       Returns a JWT access token. Copy the accessToken value into Swagger
+ *       UI's Authorize dialog to call protected endpoints.
  *     tags:
  *       - Authentication
  *     requestBody:
@@ -16,20 +20,42 @@ const router = Router();
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/LoginRequest'
+ *           example:
+ *             username: admin01
+ *             password: your-password
  *     responses:
  *       200:
- *         description: Staff login successful; use the returned token to authorize protected endpoints
+ *         description: Login successful
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/LoginResponse'
  *       400:
- *         description: Invalid username or password input
+ *         description: Invalid login request
  *       401:
- *         description: Invalid credentials
- *       500:
- *         description: Login failed
+ *         description: Invalid username or password
  */
-router.post('/login', login);
+router.post('/login', authController.login);
+
+/**
+ * @openapi
+ * /api/auth/me:
+ *   get:
+ *     summary: Get the authenticated staff account
+ *     tags:
+ *       - Authentication
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Authenticated staff account
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthenticatedUser'
+ *       401:
+ *         description: Authentication required or token invalid or expired
+ */
+router.get('/me', authenticate, authController.getMe);
 
 export default router;
