@@ -1,4 +1,4 @@
-# Sprint 2 Week 3
+# Sprint 2 Week 3 (THIS BRANCH IS INCORRECT)
 
 Day 13: Drizzle Queries, Repositories, and Seeds
 
@@ -11,7 +11,12 @@ Day 13: Drizzle Queries, Repositories, and Seeds
 
 3. Apply the migrations by running "npm run db:migrate" in a local terminal.
 
-4. To load the sample data into a fresh database, run `sql/seed.sql` using a
+4. Set `SEED_STAFF_PASSWORD` in `.env`, then create the default admin/cashier
+   login accounts by running `npm run db:seed:staff`. The accounts are
+   `admin01`, `cashier01`, and `cashier02`, all using that password.
+
+5. To load the sample customer, category, product, and sale data into a fresh
+   database, run `sql/seed.sql` using a
    PostgreSQL client connected to the same database. 
 
 ## Run the API
@@ -42,7 +47,7 @@ the product's original price afterward. Do not perform this test in production.
 ## Useful commands
 
 - `npm run typecheck` — check TypeScript types
-- `npm run test:integration` — run the checkout rollback integration test against a migrated, non-production PostgreSQL database; the test creates and removes fixture records
+- `npm run test:integration` — run the checkout rollback integration test against a migrated, non-production PostgreSQL database; the test creates and removes fixture records and needs `JWT_SECRET`
 - `npm run db:test` — test the PostgreSQL connection
 - `npm run db:studio` — open Drizzle Studio
 - `npm run db:generate` — generate a migration after changing the Drizzle schema

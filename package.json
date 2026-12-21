@@ -29,6 +29,7 @@
     "dev": "tsx watch src/server.ts",
     "test:integration": "tsx --test tests/checkout-rollback.test.ts",
     "db:test": "tsx src/db/test-connection.ts",
+    "db:seed:staff": "tsx src/db/seed.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"

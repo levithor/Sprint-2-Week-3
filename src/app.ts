@@ -47,7 +47,7 @@ const options: swaggerJsdoc.Options = {
     info: {
       title: 'Sprint 2 Week 3 API',
       version: '1.0.0',
-      description: 'API documentation for the products service',
+      description: 'API for product catalog, checkout, sales, and staff authentication.',
     },
     servers: [
       {
@@ -216,6 +216,9 @@ const options: swaggerJsdoc.Options = {
           required: [
             'id',
             'userId',
+            'customerName',
+            'cashierId',
+            'cashierName',
             'total',
             'cashReceived',
             'changeGiven',
@@ -224,11 +227,132 @@ const options: swaggerJsdoc.Options = {
           properties: {
             id: { type: 'integer' },
             userId: { type: 'integer' },
+            customerName: { type: 'string' },
             cashierId: { type: 'integer', nullable: true },
+            cashierName: { type: 'string', nullable: true },
             total: { type: 'number', format: 'double' },
             cashReceived: { type: 'number', format: 'double' },
             changeGiven: { type: 'number', format: 'double' },
             createdAt: { type: 'string', format: 'date-time' },
+          },
+        },
+        SalePagination: {
+          type: 'object',
+          required: ['page', 'limit', 'totalRecords', 'totalPages'],
+          properties: {
+            page: { type: 'integer', minimum: 1 },
+            limit: { type: 'integer', minimum: 1, maximum: 100 },
+            totalRecords: { type: 'integer', minimum: 0 },
+            totalPages: { type: 'integer', minimum: 0 },
+          },
+        },
+        PaginatedSales: {
+          type: 'object',
+          required: ['data', 'pagination'],
+          properties: {
+            data: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/Sale' },
+            },
+            pagination: {
+              $ref: '#/components/schemas/SalePagination',
+            },
+          },
+        },
+        SaleDetailItem: {
+          type: 'object',
+          required: [
+            'productId',
+            'productName',
+            'code',
+            'quantity',
+            'unitPrice',
+            'lineTotal',
+          ],
+          properties: {
+            productId: { type: 'integer' },
+            productName: { type: 'string' },
+            code: { type: 'string' },
+            quantity: { type: 'integer' },
+            unitPrice: { type: 'number', format: 'double' },
+            lineTotal: { type: 'number', format: 'double' },
+          },
+        },
+        SaleDetail: {
+          type: 'object',
+          required: [
+            'id',
+            'customer',
+            'cashier',
+            'total',
+            'cashReceived',
+            'changeGiven',
+            'createdAt',
+            'items',
+          ],
+          properties: {
+            id: { type: 'integer' },
+            customer: {
+              type: 'object',
+              required: ['id', 'username'],
+              properties: {
+                id: { type: 'integer' },
+                username: { type: 'string' },
+              },
+            },
+            cashier: {
+              type: 'object',
+              nullable: true,
+              required: ['id', 'username'],
+              properties: {
+                id: { type: 'integer' },
+                username: { type: 'string' },
+              },
+            },
+            total: { type: 'number', format: 'double' },
+            cashReceived: { type: 'number', format: 'double' },
+            changeGiven: { type: 'number', format: 'double' },
+            createdAt: { type: 'string', format: 'date-time' },
+            items: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/SaleDetailItem' },
+            },
+          },
+        },
+        SaleSummaryTotals: {
+          type: 'object',
+          required: ['revenue', 'saleCount', 'averageSale', 'quantitySold'],
+          properties: {
+            revenue: { type: 'number', format: 'double' },
+            saleCount: { type: 'integer', minimum: 0 },
+            averageSale: { type: 'number', format: 'double' },
+            quantitySold: { type: 'integer', minimum: 0 },
+          },
+        },
+        SaleCashierSummary: {
+          allOf: [
+            { $ref: '#/components/schemas/SaleSummaryTotals' },
+            {
+              type: 'object',
+              required: ['cashierId', 'cashierName'],
+              properties: {
+                cashierId: { type: 'integer', nullable: true },
+                cashierName: { type: 'string', nullable: true },
+              },
+            },
+          ],
+        },
+        SalesSummary: {
+          type: 'object',
+          required: ['summary', 'byCashier'],
+          properties: {
+            summary: {
+              $ref: '#/components/schemas/SaleSummaryTotals',
+            },
+            byCashier: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/SaleCashierSummary' },
+            },
           },
         },
       },
