@@ -17,9 +17,11 @@ Day 13: Drizzle Queries, Repositories, and Seeds
    cashier password. Seeding only creates missing accounts and does not replace
    passwords on existing accounts.
 
-5. To load the sample customer, category, product, and sale data into a fresh
-   database, run `sql/seed.sql` using a
-   PostgreSQL client connected to the same database. 
+5. To load sample customer, category, product, and sale data, run `sql/seed.sql`
+   using a PostgreSQL client connected to the same database. You can run it
+   again to add two more sales; existing sample customers, categories, and
+   products are reused. Sample sales are assigned to the active `cashier01` and
+   `cashier02` accounts created in the previous step.
 
 ## Run the API
 
