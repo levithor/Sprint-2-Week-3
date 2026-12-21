@@ -5,7 +5,6 @@ export interface CheckoutItem {
 
 export interface CheckoutRequest {
     userId: number;
-    cashierId: number;
     items: CheckoutItem[];
     cashReceived: number;
 }

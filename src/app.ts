@@ -5,8 +5,14 @@ import swaggerUi from 'swagger-ui-express';
 import checkoutRoutes from './routes/checkoutRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import salesRoutes from './routes/salesRoutes.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const app = express();
+const projectRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+);
 
 app.use(express.json());
 
@@ -17,6 +23,14 @@ app.use('/api/checkout', checkoutRoutes);
 app.use('/api/auth', authRoutes);
 
 app.use('/api/sales', salesRoutes);
+
+app.get('/', (_req, res) => {
+  res.sendFile(path.join(projectRoot, 'index.html'));
+});
+
+app.get('/app.js', (_req, res) => {
+  res.sendFile(path.join(projectRoot, 'public', 'app.js'));
+});
 
 /**
  * @openapi
@@ -153,6 +167,36 @@ const options: swaggerJsdoc.Options = {
             id: { type: 'integer' },
             username: { type: 'string' },
             role: { type: 'string', enum: ['admin', 'cashier'] },
+          },
+        },
+        StaffAccount: {
+          type: 'object',
+          required: ['id', 'username', 'role', 'isActive'],
+          properties: {
+            id: { type: 'integer' },
+            username: { type: 'string' },
+            role: { type: 'string', enum: ['admin', 'cashier'] },
+            isActive: { type: 'boolean' },
+          },
+        },
+        StaffPasswordResetRequest: {
+          type: 'object',
+          required: ['password'],
+          properties: {
+            password: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 72,
+              description: 'New password; maximum 72 UTF-8 bytes.',
+            },
+          },
+        },
+        StaffPasswordResetResponse: {
+          type: 'object',
+          required: ['message', 'staff'],
+          properties: {
+            message: { type: 'string' },
+            staff: { $ref: '#/components/schemas/StaffAccount' },
           },
         },
         CheckoutRequest: {
