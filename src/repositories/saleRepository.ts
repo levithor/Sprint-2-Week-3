@@ -171,7 +171,7 @@ export async function findSalePage(
         )
         .where(conditions);
 
-    const totalRecords = countResult.totalRecords;
+    const totalRecords = countResult?.totalRecords ?? 0;
 
     return {
         data,

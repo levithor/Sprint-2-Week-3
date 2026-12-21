@@ -82,6 +82,14 @@ export const sales = pgTable('sales', {
 
     index('sales_user_idx').on(table.userId),
     index('sales_cashier_idx').on(table.cashierId),
+    index('sales_created_at_idx')
+    .on(table.createdAt),
+
+    index('sales_cashier_created_at_idx')
+        .on(
+            table.cashierId,
+            table.createdAt
+        ),
 ]);
 
 export const products = pgTable('products', {
