@@ -61,3 +61,24 @@ export async function login(
         },
     };
 }
+
+export async function getStaffAccounts() {
+    return staffRepository.findAll();
+}
+
+export async function resetStaffPassword(
+    id: number,
+    password: string
+) {
+    const passwordHash = await bcrypt.hash(password, 12);
+    const account = await staffRepository.updatePasswordHash(
+        id,
+        passwordHash
+    );
+
+    if (!account) {
+        throw new AppError(404, 'Staff account not found');
+    }
+
+    return account;
+}
