@@ -65,8 +65,7 @@ const options: swaggerJsdoc.Options = {
     },
     servers: [
       {
-        // url: `http://localhost:${process.env.PORT ?? 3000}`
-        url: "/api",
+        url: process.env.API_BASE_URL ?? '/api',
         description: 'Development server',
       },
     ],
