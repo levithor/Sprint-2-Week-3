@@ -8,10 +8,17 @@ import salesRoutes from './routes/salesRoutes.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const cors = require('cors');
 const app = express();
 const projectRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
+);
+
+app.use(
+  cors({
+    origin: ['*']
+  })
 );
 
 app.use(express.json());
