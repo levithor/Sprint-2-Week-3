@@ -417,5 +417,24 @@ const options: swaggerJsdoc.Options = {
 };
 
 export const swaggerSpec = swaggerJsdoc(options);
+
+function hasDocumentedOperations(spec: object): boolean {
+  if (
+    !('paths' in spec) ||
+    typeof spec.paths !== 'object' ||
+    spec.paths === null
+  ) {
+    return false;
+  }
+
+  return Object.keys(spec.paths).length > 0;
+}
+
+if (!hasDocumentedOperations(swaggerSpec)) {
+  throw new Error(
+    'Swagger found no API operations. Ensure src/app.ts and src/routes/*.ts are included in the deployment.',
+  );
+}
+
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 export default app;
