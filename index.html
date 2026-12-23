@@ -251,6 +251,41 @@
         .total-line { display: flex; justify-content: space-between; gap: 12px; }
         .total-line.grand { margin-top: 4px; font-size: 1.1rem; font-weight: 800; }
         .payment-form { display: grid; gap: 12px; }
+        .cash-numpad { margin-top: 4px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfc; }
+        .cash-numpad .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; padding: 4px; border-radius: 9px; background: #f0f3f5; }
+        .cash-numpad .tab { min-height: 36px; padding: 7px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: .86rem; }
+        .cash-numpad .tab[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgb(15 23 42 / 10%); }
+        .cash-numpad .summary-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid #cce7e3; border-radius: 9px; background: #e6f4f2; }
+        .cash-numpad .summary-label { color: var(--muted); font-size: .8rem; }
+        .cash-numpad .summary-value { color: var(--teal-dark); font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+        .cash-numpad .active-strip { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 8px; margin-top: 9px; padding: 7px; border: 1px solid var(--line); border-radius: 9px; text-align: center; font-variant-numeric: tabular-nums; }
+        .cash-numpad .step-btn { min-height: 32px; padding: 3px; border-color: var(--line); background: #f8fafc; color: var(--ink); }
+        .cash-numpad .active-readout { font-size: .9rem; }
+        .cash-numpad .active-readout span { color: var(--muted); }
+        .cash-numpad .breakdown-list { max-height: 150px; overflow-y: auto; margin-top: 9px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; }
+        .cash-numpad .breakdown-item { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .9rem; font-variant-numeric: tabular-nums; }
+        .cash-numpad .breakdown-item:last-child { border-bottom: 0; }
+        .cash-numpad .note { margin: 9px 0; color: var(--muted); font-size: .84rem; }
+        .cash-numpad .numpad-wrap { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+        .cash-numpad .numpad-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+        .cash-numpad .numpad-status { color: var(--muted); font-size: .82rem; }
+        .cash-numpad .numpad-status strong { color: var(--ink); }
+        .cash-numpad .mode-switch { display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: #f0f3f5; }
+        .cash-numpad .switch-btn { min-height: 30px; padding: 4px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: .76rem; }
+        .cash-numpad .switch-btn[aria-pressed="true"] { background: #fff; color: var(--teal-dark); box-shadow: 0 1px 2px rgb(15 23 42 / 10%); }
+        .cash-numpad .keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+        .cash-numpad .key { display: flex; min-width: 0; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 7px 4px; border-color: var(--line); border-radius: 9px; background: #f8fafc; color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; touch-action: manipulation; user-select: none; }
+        .cash-numpad .key:hover:not(:disabled) { background: #e8eef2; }
+        .cash-numpad .key:active { transform: scale(.98); }
+        .cash-numpad .key-sub { color: var(--muted); font-size: .7rem; font-weight: 600; }
+        .cash-numpad .key-bill[data-active="true"] { border-color: var(--teal); background: #e6f4f2; }
+        .cash-numpad .key-bill[data-active="true"] .key-sub { color: var(--teal-dark); }
+        .cash-numpad .key-action { font-size: .88rem; }
+        .cash-numpad .key-sign[data-step="-1"] { border-color: #b45309; background: #fef3c7; color: #92400e; }
+        .cash-numpad .key-primary { border-color: var(--teal); background: var(--teal); color: #fff; font-size: .88rem; }
+        .cash-numpad .key-primary:hover:not(:disabled) { background: var(--teal-dark); }
+        .cash-numpad .keypad[hidden],
+        .cash-numpad .panel[hidden] { display: none; }
         .receipt { padding: 14px; border-radius: 9px; background: #eff8f4; color: #245c40; }
         .receipt p:last-child { margin-bottom: 0; }
 
@@ -480,8 +515,49 @@
                                 </label>
                                 <small>Use the ID shown next to a customer in Sales, or a customer ID from your database seed.</small>
                                 <label>Cash received
-                                    <input name="cashReceived" type="number" min="0" step="0.01" required>
+                                    <input id="cash-received-input" name="cashReceived" type="number" min="0" max="9999999999.99" step="1" value="0" readonly required>
                                 </label>
+                                <div class="cash-numpad" id="cash-numpad">
+
+                                    <section class="panel" id="panel-count" role="tabpanel" aria-labelledby="tab-count">
+                                        <div class="summary-bar">
+                                            <div>
+                                                <div class="summary-label" id="count-meta">0 bills total</div>
+                                                <div class="summary-value" id="total">฿0</div>
+                                            </div>
+                                            <button class="key key-action" id="reset-all" style="padding: 7px 12px;" type="button">Reset</button>
+                                        </div>
+                                    </section>
+
+                                    <section class="panel" id="panel-break" role="tabpanel" aria-labelledby="tab-break" hidden>
+                                        <div class="summary-bar">
+                                            <div>
+                                                <div class="summary-label">Target Amount</div>
+                                                <div class="summary-value" id="target-display">฿0</div>
+                                            </div>
+                                        </div>
+                                        <div class="breakdown-list" id="breakdown-results"></div>
+                                    </section>
+
+                                    <div class="numpad-wrap">
+                                        <div class="numpad-toolbar">
+                                            <div class="numpad-status"><strong id="active-target">Tap bill to add</strong></div>
+                                        </div>
+                                        <div class="keypad" id="keypad-digits" >
+                                            <button class="key" type="button" data-digit="7">7</button>
+                                            <button class="key" type="button" data-digit="8">8</button>
+                                            <button class="key" type="button" data-digit="9">9</button>
+                                            <button class="key" type="button" data-digit="4">4</button>
+                                            <button class="key" type="button" data-digit="5">5</button>
+                                            <button class="key" type="button" data-digit="6">6</button>
+                                            <button class="key" type="button" data-digit="1">1</button>
+                                            <button class="key" type="button" data-digit="2">2</button>
+                                            <button class="key" type="button" data-digit="3">3</button>
+                                            <button class="key" type="button" data-digit="0">0</button>
+                                        </div>
+                                        <div class="keypad" id="keypad-bills"></div>
+                                    </div>
+                                </div>
                                 <button type="submit" id="submit-checkout" disabled>Complete checkout</button>
                             </form>
                             <p class="notice" id="payment-notice" role="status" aria-live="polite"></p>
