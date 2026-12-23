@@ -408,7 +408,12 @@ const options: swaggerJsdoc.Options = {
       },
     },
   },
-  apis: ['./src/app.ts', './src/routes/*.ts', './dist/app.js', './dist/routes/*.js'],
+  apis: [
+    path.resolve(projectRoot, 'src/app.ts'),
+    path.resolve(projectRoot, 'src/routes/*.ts'),
+    path.resolve(projectRoot, 'dist/app.js'),
+    path.resolve(projectRoot, 'dist/routes/*.js'),
+  ].map((pattern) => pattern.replace(/\\/g, '/')),
 };
 
 export const swaggerSpec = swaggerJsdoc(options);
