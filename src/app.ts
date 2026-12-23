@@ -14,6 +14,12 @@ const projectRoot = path.resolve(
   '..',
 );
 
+const serverUrl = process.env.API_BASE_URL
+  ? process.env.API_BASE_URL
+  : process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : `http://localhost:${process.env.PORT || 3000}`;
+
 app.use(express.json());
 
 app.use('/api/products', productRoutes);
@@ -65,8 +71,8 @@ const options: swaggerJsdoc.Options = {
     },
     servers: [
       {
-        url: process.env.API_BASE_URL ?? '/',
-        description: 'Development server',
+        url: serverUrl,
+        description: process.env.VERCEL_URL ? 'Deployed server' : 'Local server',
       },
     ],
     components: {
