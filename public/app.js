@@ -847,311 +847,62 @@ bindEvents();
 checkHealth();
 restoreSession();
 
+// Bill-denomination cash input
+const billDenominations = [1000, 500, 100, 50, 20, 10, 5, 2, 1];
+const billCounts = billDenominations.map(() => 0);
 
-const SYMBOL = "฿";
-const DENOMS = [1000, 500, 100, 50, 20, 10, 5, 2, 1];
-const MAX_DIGITS = 9;
+const billCashInput = byId("cash-received-input");
+const billTotal = byId("total");
+const billMeta = byId("count-meta");
+const billKeypad = byId("keypad-bills");
+const resetBillsButton = byId("reset-all");
 
-const formatAmount = (value) => `${SYMBOL}${value.toLocaleString("en-US")}`;
-const sortedDenoms = [...DENOMS].filter((v) => v > 0).sort((a, b) => b - a);
-
-// State (defaults to Bills pad since there is no separate list)
-let mode = "count"; // "count" | "break"
-let padLayout = "bills"; // "digits" | "bills"
-let billStep = 1; // 1 (add) | -1 (subtract)
-let activeIndex = 0;
-let overwriteNext = true;
-const counts = sortedDenoms.map(() => 0);
-let breakAmount = 0;
-
-// DOM refs
-const totalEl = document.getElementById("total");
-const countMetaEl = document.getElementById("count-meta");
-const activeReadoutEl = document.getElementById("active-readout");
-const targetDisplayEl = document.getElementById("target-display");
-const resultsEl = document.getElementById("breakdown-results");
-const activeTargetEl = document.getElementById("active-target");
-const cashReceivedInput = document.getElementById("cash-received-input");
-const cashNumpadEl = document.getElementById("cash-numpad");
-const nextBtn = document.getElementById("next-btn");
-const padDigitsBtn = document.getElementById("pad-digits");
-const padBillsBtn = document.getElementById("pad-bills");
-const keypadDigitsEl = document.getElementById("keypad-digits");
-const keypadBillsEl = document.getElementById("keypad-bills");
-
-// Build bill-denomination keypad buttons from sortedDenoms
-const billKeyEls = sortedDenoms.map((value, idx) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "key key-bill";
-    btn.dataset.active = String(idx === 0);
-
-    const main = document.createElement("span");
-    main.textContent = formatAmount(value);
-
-    const badge = document.createElement("span");
-    badge.className = "key-sub";
-    badge.textContent = "×0";
-
-    btn.append(main, badge);
-    btn.addEventListener("click", () => tapDenomKey(idx));
-    keypadBillsEl.appendChild(btn);
-
-    return { btn, badge, value };
-});
-
-const signBtn = document.createElement("button");
-signBtn.type = "button";
-signBtn.className = "key key-action key-sign";
-signBtn.dataset.step = "1";
-signBtn.textContent = "+1 Mode";
-signBtn.addEventListener("click", () => {
-    billStep = billStep === 1 ? -1 : 1;
-    signBtn.dataset.step = String(billStep);
-    signBtn.textContent = billStep === 1 ? "+1 Mode" : "−1 Mode";
-    updateStatus();
-});
-
-const clearBillBtn = document.createElement("button");
-clearBillBtn.type = "button";
-clearBillBtn.className = "key key-action";
-clearBillBtn.textContent = "C";
-clearBillBtn.addEventListener("click", () => handleAction("clear"));
-
-const switchBackBtn = document.createElement("button");
-switchBackBtn.type = "button";
-switchBackBtn.className = "key key-primary";
-switchBackBtn.textContent = "Digits";
-switchBackBtn.addEventListener("click", () => setPadLayout("digits"));
-
-keypadBillsEl.append(signBtn, clearBillBtn, switchBackBtn);
-
-function setPadLayout(nextLayout) {
-    padLayout = nextLayout;
-    const isBills = padLayout === "bills";
-    padDigitsBtn.setAttribute("aria-pressed", String(!isBills));
-    padBillsBtn.setAttribute("aria-pressed", String(isBills));
-    keypadDigitsEl.hidden = isBills;
-    keypadBillsEl.hidden = !isBills;
-    updateStatus();
+function formatBillAmount(value) {
+    return `฿${value.toLocaleString("en-US")}`;
 }
 
-function selectDenom(idx) {
-    activeIndex = (idx + sortedDenoms.length) % sortedDenoms.length;
-    overwriteNext = true;
-    billKeyEls.forEach((item, i) => {
-    item.btn.dataset.active = String(i === activeIndex);
-    });
-    renderCountView();
-    updateStatus();
-}
-
-function tapDenomKey(idx) {
-    const value = sortedDenoms[idx];
-    if (mode === "count") {
-    activeIndex = idx;
-    overwriteNext = true;
-    counts[idx] = Math.max(0, Math.min(999999999, counts[idx] + billStep));
-    billKeyEls.forEach((item, i) => {
-        item.btn.dataset.active = String(i === activeIndex);
-    });
-    renderCountView();
-    } else {
-    breakAmount = Math.max(0, Math.min(999999999, breakAmount + billStep * value));
-    renderBreakView();
-    }
-}
-
-function updateStatus() {
-    if (padLayout === "bills") {
-    activeTargetEl.textContent = billStep === 1 ? "Tap bill to add" : "Tap bill to subtract";
-    return;
-    }
-
-    if (mode === "count") {
-    activeTargetEl.textContent = `Editing ${formatAmount(sortedDenoms[activeIndex])}`;
-    nextBtn.textContent = "Next ›";
-    nextBtn.disabled = false;
-    } else {
-    activeTargetEl.textContent = "Editing target";
-    nextBtn.textContent = "Done";
-    nextBtn.disabled = true;
-    }
-}
-
-function renderCountView() {
+function renderBillCash() {
     let total = 0;
-    let totalBills = 0;
-    sortedDenoms.forEach((value, i) => {
-    total += counts[i] * value;
-    totalBills += counts[i];
+    let billCount = 0;
+
+    billDenominations.forEach((denomination, index) => {
+        total += denomination * billCounts[index];
+        billCount += billCounts[index];
     });
 
-    const activeVal = sortedDenoms[activeIndex];
-    const activeCount = counts[activeIndex];
-    cashReceivedInput.value = String(total);
-    totalEl.textContent = formatAmount(total);
-    countMetaEl.textContent = `${totalBills.toLocaleString("en-US")} ${totalBills === 1 ? "bill" : "bills"} total`;
-    activeReadoutEl.innerHTML = `<strong>${formatAmount(activeVal)}</strong> × ${activeCount.toLocaleString("en-US")} <span>= ${formatAmount(activeVal * activeCount)}</span>`;
-    updateBillBadges();
+    billCashInput.value = String(total);
+    billTotal.textContent = formatBillAmount(total);
+    billMeta.textContent = `${billCount.toLocaleString("en-US")} ${billCount === 1 ? "bill" : "bills"} total`;
 }
 
-function breakdownCash(amount) {
-    let remaining = amount;
-    const items = [];
-    for (const value of sortedDenoms) {
-    const count = Math.floor(remaining / value);
-    if (count > 0) {
-        items.push({ value, count });
-        remaining -= count * value;
-    }
-    }
-    return { items, remainder: remaining };
-}
+billDenominations.forEach((denomination, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "key key-bill";
 
-function renderBreakView() {
-    cashReceivedInput.value = String(breakAmount);
-    targetDisplayEl.textContent = formatAmount(breakAmount);
-    const { items, remainder } = breakdownCash(breakAmount);
-    resultsEl.innerHTML = "";
+    const label = document.createElement("span");
+    label.textContent = formatBillAmount(denomination);
 
-    if (items.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "note";
-    empty.textContent = `Enter an amount above ${formatAmount(0)} to break down.`;
-    resultsEl.appendChild(empty);
-    } else {
-    items.forEach(({ value, count }) => {
-        const item = document.createElement("div");
-        item.className = "breakdown-item";
-        item.innerHTML = `<span><strong>${count} ×</strong> ${formatAmount(value)}</span><span>${formatAmount(count * value)}</span>`;
-        resultsEl.appendChild(item);
+    const count = document.createElement("span");
+    count.className = "key-sub";
+    count.textContent = "×0";
+
+    button.append(label, count);
+    button.addEventListener("click", () => {
+        billCounts[index] = Math.min(999999999, billCounts[index] + 1);
+        count.textContent = `×${billCounts[index].toLocaleString("en-US")}`;
+        renderBillCash();
     });
 
-    if (remainder > 0) {
-        const leftover = document.createElement("p");
-        leftover.className = "note";
-        leftover.textContent = `Unmatched remainder: ${formatAmount(remainder)}`;
-        resultsEl.appendChild(leftover);
-    }
-    }
-
-    updateBillBadges(items);
-}
-
-function updateBillBadges(breakItems = null) {
-    if (mode === "count") {
-    billKeyEls.forEach(({ badge }, i) => {
-        badge.textContent = `×${counts[i].toLocaleString("en-US")}`;
-    });
-    } else {
-    const lookup = new Map((breakItems || breakdownCash(breakAmount).items).map((x) => [x.value, x.count]));
-    billKeyEls.forEach(({ badge, value }) => {
-        badge.textContent = `×${(lookup.get(value) || 0).toLocaleString("en-US")}`;
-    });
-    }
-}
-
-function getCurrentValue() {
-    return mode === "count" ? counts[activeIndex] : breakAmount;
-}
-
-function setCurrentValue(nextVal) {
-    const clamped = Math.max(0, Math.min(999999999, Math.floor(nextVal)));
-    if (mode === "count") {
-    counts[activeIndex] = clamped;
-    renderCountView();
-    } else {
-    breakAmount = clamped;
-    renderBreakView();
-    }
-}
-
-function appendDigits(digitStr) {
-    const base = overwriteNext ? "" : String(getCurrentValue() || "");
-    const combined = (base + digitStr).slice(0, MAX_DIGITS);
-    overwriteNext = false;
-    setCurrentValue(Number(combined) || 0);
-}
-
-function handleAction(action) {
-    if (action === "clear") {
-    overwriteNext = true;
-    setCurrentValue(0);
-    } else if (action === "backspace") {
-    const str = String(getCurrentValue());
-    overwriteNext = false;
-    setCurrentValue(str.length > 1 ? Number(str.slice(0, -1)) : 0);
-    } else if (action === "inc") {
-    overwriteNext = false;
-    setCurrentValue(getCurrentValue() + 1);
-    } else if (action === "next" && mode === "count") {
-    selectDenom(activeIndex + 1);
-    }
-}
-
-// Listeners
-document.getElementById("prev-denom").addEventListener("click", () => selectDenom(activeIndex - 1));
-document.getElementById("next-denom").addEventListener("click", () => selectDenom(activeIndex + 1));
-padDigitsBtn.addEventListener("click", () => setPadLayout("digits"));
-padBillsBtn.addEventListener("click", () => setPadLayout("bills"));
-
-keypadDigitsEl.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (!btn) return;
-    if (btn.dataset.digit) appendDigits(btn.dataset.digit);
-    if (btn.dataset.action) handleAction(btn.dataset.action);
+    billKeypad.appendChild(button);
 });
 
-document.getElementById("reset-all").addEventListener("click", () => {
-    counts.fill(0);
-    selectDenom(0);
-});
-
-cashNumpadEl.addEventListener("keydown", (e) => {
-    if (!(e.target instanceof Element) || !e.target.closest(".keypad")) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (/^[0-9]$/.test(e.key)) {
-    e.preventDefault();
-    appendDigits(e.key);
-    } else if (e.key === "Backspace") {
-    e.preventDefault();
-    handleAction("backspace");
-    } else if (e.key === "Escape" || e.key.toLowerCase() === "c") {
-    e.preventDefault();
-    handleAction("clear");
-    } else if (e.key === "Enter" || e.key === "ArrowRight" || e.key === "ArrowDown") {
-    if (mode === "count") {
-        e.preventDefault();
-        selectDenom(activeIndex + 1);
-    }
-    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-    if (mode === "count") {
-        e.preventDefault();
-        selectDenom(activeIndex - 1);
-    }
-    }
-});
-
-const tabs = [
-    { id: "count", tab: document.getElementById("tab-count"), panel: document.getElementById("panel-count") },
-    { id: "break", tab: document.getElementById("tab-break"), panel: document.getElementById("panel-break") },
-];
-
-tabs.forEach(({ id, tab }) => {
-    tab.addEventListener("click", () => {
-    mode = id;
-    overwriteNext = true;
-    tabs.forEach((entry) => {
-        const active = entry.id === mode;
-        entry.tab.setAttribute("aria-selected", String(active));
-        entry.panel.hidden = !active;
+resetBillsButton.addEventListener("click", () => {
+    billCounts.fill(0);
+    billKeypad.querySelectorAll(".key-sub").forEach((badge) => {
+        badge.textContent = "×0";
     });
-    updateBillBadges();
-    updateStatus();
-    });
+    renderBillCash();
 });
 
-renderCountView();
-renderBreakView();
-updateStatus();
+renderBillCash();
